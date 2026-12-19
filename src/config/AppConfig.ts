@@ -9,6 +9,6 @@ export class AppConfig extends Context.Service<
 >()('AppConfig') {
   static readonly layer = Layer.succeed(AppConfig, {
     projectPrefix: 'mrsekut-book',
-    profile: 'mrsekut-merry-firends/mrsekut',
+    profile: 'mrsekut-merry-friends/mrsekut',
   });
 }
