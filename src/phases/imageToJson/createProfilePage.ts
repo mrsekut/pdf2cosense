@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { HttpClient, HttpClientResponse } from 'effect/http';
+import { HttpClient } from 'effect/http';
 import type { Page } from '../../services/Cosense/types.ts';
 
 /**
@@ -8,34 +8,27 @@ import type { Page } from '../../services/Cosense/types.ts';
 
 export const createProfilePage = (cosenseProfilePage: string) =>
   Effect.gen(function* () {
-    const pageDetail = yield* fetchPage(cosenseProfilePage);
+    const text = yield* fetchPageText(cosenseProfilePage);
+    const lines = text.split('\n');
 
     return {
-      title: pageDetail.title,
-      lines: pageDetail.lines.map(line => line.text),
+      title: lines[0] ?? '',
+      lines,
     } satisfies Page;
   });
 
-// Cosense API のレスポンス型
-const PageDetail = Schema.Struct({
-  title: Schema.String,
-  lines: Schema.Array(
-    Schema.Struct({
-      text: Schema.String,
-    }),
-  ),
-});
-
-const fetchPage = (cosenseProfilePage: string) =>
+// ページ詳細の JSON API (/api/pages/:project/:title) は未ログインだと 404 になるため、
+// 本文だけを返す /text を使う。1 行目がタイトルになる
+const fetchPageText = (cosenseProfilePage: string) =>
   Effect.gen(function* () {
     // 2xx 以外のステータスもエラーとして扱う
     const client = (yield* HttpClient.HttpClient).pipe(
       HttpClient.filterStatusOk,
     );
     const response = yield* client.get(
-      `https://scrapbox.io/api/pages/${cosenseProfilePage}`,
+      `https://scrapbox.io/api/pages/${cosenseProfilePage}/text`,
     );
-    return yield* HttpClientResponse.schemaBodyJson(PageDetail)(response);
+    return yield* response.text;
   }).pipe(
     Effect.mapError(
       cause =>
